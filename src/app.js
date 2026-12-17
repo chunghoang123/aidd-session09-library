@@ -101,6 +101,25 @@ function handleReturn(params) {
   return { code: 0, lines: [`Đã trả phiếu ${loan.code}: ${loan.book} của ${loan.reader}${lateText}`] };
 }
 
+// Lệnh overdue: phiếu chưa trả có hạn trước hôm nay, hạn sớm trước, cùng hạn theo mã phiếu.
+function handleOverdue() {
+  const loans = readData('loans');
+  const todayStr = today();
+  const overdueLoans = loans
+    .filter((loan) => !loan.return_date && loan.due_date < todayStr)
+    .sort((a, b) => {
+      if (a.due_date !== b.due_date) return a.due_date < b.due_date ? -1 : 1;
+      return a.code < b.code ? -1 : a.code > b.code ? 1 : 0;
+    });
+  if (!overdueLoans.length) return { code: 0, lines: ['Không có phiếu quá hạn'] };
+  return {
+    code: 0,
+    lines: overdueLoans.map(
+      (loan) => `${loan.code} | ${loan.book} | ${loan.reader} | hạn ${formatDate(loan.due_date)} | trễ ${daysBetween(loan.due_date, todayStr)} ngày`,
+    ),
+  };
+}
+
 // Chạy một lệnh. params: mảng chữ sau "node src/app.js", ví dụ ['borrow', 'S03', 'BD05'].
 // Trả { code: mã thoát, lines: các dòng in ra màn hình (console.log), errors: các dòng báo lỗi (console.error) }.
 function run(params) {
@@ -112,6 +131,7 @@ function run(params) {
   }
   if (command === 'borrow') return handleBorrow(params);
   if (command === 'return') return handleReturn(params);
+  if (command === 'overdue') return handleOverdue();
   return { code: 1, errors: USAGE };
 }
 
