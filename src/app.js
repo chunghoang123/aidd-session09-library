@@ -9,6 +9,7 @@ const USAGE = [
   '  node src/app.js borrow <mã sách> <mã bạn đọc>   tạo phiếu mượn, hạn trả sau 14 ngày',
   '  node src/app.js return <mã phiếu>               trả sách',
   '  node src/app.js overdue                         phiếu quá hạn chưa trả',
+  '  node src/app.js search <từ khóa>                tìm sách theo tên hoặc tác giả, không cần dấu',
 ];
 
 // Chuẩn hóa mã người dùng gõ: bỏ khoảng trắng hai đầu, viết hoa.
@@ -120,6 +121,36 @@ function handleOverdue() {
   };
 }
 
+// Bỏ dấu tiếng Việt để tìm không dấu: đổi đ thành d, viết thường, gộp khoảng trắng.
+function normalizeForSearch(value) {
+  return String(value ?? '')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, ' ');
+}
+
+// Lệnh search: nối các tham số thành từ khóa, tìm trong tên và tác giả, in kèm số bản còn như lệnh books.
+function handleSearch(params) {
+  const keywordRaw = params.slice(1).join(' ').trim().replace(/\s+/g, ' ');
+  if (!keywordRaw) {
+    return { code: 1, errors: ['Cách dùng: node src/app.js search <từ khóa>'] };
+  }
+  const keyword = normalizeForSearch(keywordRaw);
+  const books = readData('books');
+  const loans = readData('loans');
+  const matched = books.filter(
+    (book) => normalizeForSearch(book.name).includes(keyword) || normalizeForSearch(book.author).includes(keyword),
+  );
+  if (!matched.length) {
+    return { code: 0, lines: [`Không tìm thấy sách nào khớp "${keywordRaw}"`] };
+  }
+  return { code: 0, lines: matched.map((book) => formatBookLine(book, loans)) };
+}
+
 // Chạy một lệnh. params: mảng chữ sau "node src/app.js", ví dụ ['borrow', 'S03', 'BD05'].
 // Trả { code: mã thoát, lines: các dòng in ra màn hình (console.log), errors: các dòng báo lỗi (console.error) }.
 function run(params) {
@@ -132,6 +163,7 @@ function run(params) {
   if (command === 'borrow') return handleBorrow(params);
   if (command === 'return') return handleReturn(params);
   if (command === 'overdue') return handleOverdue();
+  if (command === 'search') return handleSearch(params);
   return { code: 1, errors: USAGE };
 }
 

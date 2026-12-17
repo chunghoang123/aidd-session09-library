@@ -6,6 +6,7 @@
 - Mượn thử một cuốn: `node scripts/try.js borrow S03 BD05`
 - Trả thử một phiếu: `node scripts/try.js return PM004`
 - Xem phiếu quá hạn: `node scripts/try.js overdue`
+- Tìm sách theo tên hoặc tác giả: `node scripts/try.js search mang`
 - Chạy trực tiếp: `node src/app.js books`
 
 ## Cấu trúc thư mục
